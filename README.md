@@ -86,6 +86,10 @@ The web app has seven runtime dependencies. Maps and charts are hand-built SVG, 
 
 ![Home page](screenshots/01-home.png)
 
+**Dark theme:** the same page with the dark logo and map
+
+![Home page in dark theme](screenshots/06-home-dark.png)
+
 **Search with filters:** category, brand, price, strain type and distance
 
 ![Search with filters open](screenshots/02-search-filters.png)
