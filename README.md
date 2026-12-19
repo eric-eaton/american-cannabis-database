@@ -2,7 +2,7 @@
 
 Search cannabis products, prices and stock across about 6,300 dispensaries in the US, in one place.
 
-**Live site:** [americancannabisdatabase.com](https://www.americancannabisdatabase.com) (open beta, free; national search needs a free account)
+**Live site:** [americancannabisdatabase.com](https://www.americancannabisdatabase.com) (free; national search needs a free account)
 
 This repo is a showcase. The source code is closed, so you won't find the app or the data pipeline here. What you will find is what the site does, how it's built, and the problems I had to solve to run it on one small server.
 
@@ -11,6 +11,8 @@ This repo is a showcase. The source code is closed, so you won't find the app or
 - Search products by name, brand, category, state or distance from you
 - Compare the same product across stores, with the cheapest in-stock price first
 - See price history and stock history for a product over time
+- Browse a "Similar products" row with images on every product pop-up and page
+- Switch between light and dark themes (auto follows your device)
 - Browse dispensaries by state, with a map and each store's current menu
 - Save favorite stores and products to an account (Google sign-in or email)
 
@@ -21,7 +23,7 @@ Menus are compiled from dispensary menus and refreshed through the day. The site
 | | |
 |---|---|
 | Dispensaries | ~6,300 |
-| Product listings | ~8.5 million |
+| Product listings | ~9.4 million |
 | Price snapshots | ~240 million |
 | Search index rows | ~3.1 million |
 | Matched products | ~930,000 |
@@ -42,9 +44,9 @@ Postgres 17
 
 Background jobs
    |-- menu collection, normalization and product matching
-   |-- price refresh, twice a day
+   |-- price refresh, every few hours
    |-- search index rebuild, nightly
-   |-- daily rollups for price and stock history (rolling out in beta)
+   |-- daily rollups for price and stock history (rolling out)
    |-- encrypted nightly backups, pulled to a second machine
 ```
 
@@ -56,11 +58,11 @@ Everything runs on one small cloud VM. Pages read from precomputed tables, so a 
 
 **Query tuning, one slow query at a time.** I read query plans against real data and fixed what they showed. One example: sorting a single state by lowest price used to read every row in the state and keep the cheapest 120. California took 26 seconds cold. A matching index lets Postgres walk prices in order and stop after one page.
 
-**Matching the same product across stores.** Every store names and sizes products its own way. A nightly matcher links listings to one canonical product using normalized brand, name, category and size, with a confidence score. Strong matches link on their own, borderline ones go to a review queue, weak ones stay unlinked. Some quirks need special care, like edibles where one source reports milligrams of THC and another reports package weight.
+**Matching the same product across stores.** Every store names and sizes products its own way. A nightly matcher links listings to one canonical product using normalized brand, name, category and size, with a confidence score. Strong matches link on their own, borderline ones go to a review queue, weak ones stay unlinked. Accessories are filtered out so the catalog stays about products rather than gear. Some quirks need special care, like edibles where one source reports milligrams of THC and another reports package weight.
 
 **A kill switch for each data source.** Every record carries the source it came from. Flipping one database row hides everything from a source on the live site within about 15 seconds, with no deploy or restart. The collectors stop fetching from it and the nightly rebuilds leave it out.
 
-**Price history without running out of disk.** Snapshots are append-only and add up fast. Daily rollups, rolling out during the beta, condense history so the charts stay quick. The site reads a small "latest price" table instead of scanning history.
+**Price history without running out of disk.** Snapshots are append-only and add up fast. Daily rollups, rolling out, condense history so the charts stay quick. The site reads a small "latest price" table instead of scanning history.
 
 **Accounts kept apart from product data.** Users live in their own database. The web app connects with a role allowed to touch only the tables it needs. Passwords are hashed with bcrypt, Google sign-in is supported, and account backups are encrypted before they leave the server.
 
@@ -92,7 +94,7 @@ The web app has seven runtime dependencies. Maps and charts are hand-built SVG, 
 
 ![Search results](screenshots/03-search-results.png)
 
-**Product view:** 30-day price history and the same product compared across stores
+**Product view:** 30-day price history, the same product compared across stores, and a Similar products row with images
 
 ![Product view with price history and price compare](screenshots/04-product-compare.png)
 
@@ -102,7 +104,7 @@ The web app has seven runtime dependencies. Maps and charts are hand-built SVG, 
 
 ## Status
 
-Open beta. Coming soon:
+Live and free to use. Coming soon:
 
 - **Bud:** AI-powered product search you can chat with
 - Back-in-stock alerts
